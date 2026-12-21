@@ -1,0 +1,14 @@
+# Data Dictionary — `data/orders_raw.csv`
+
+| table | column | meaning | unit or allowed values | owning team | data-quality risk |
+|---|---|---|---|---|---|
+| orders_raw | order_id | Unique order identifier in the extract | Integer order number | Order Management Lead | Contains `60` exact duplicate rows removed in step 1 (`raw_rows = 9060`, `rows_after_dedupe = 9000`); reusing raw IDs without deduplication double-counts orders. |
+| orders_raw | store_id | Dark store that fulfilled the order | Integer store ID (`1`–`12`) | Dark-Store Operations Manager | Store-to-cluster mappings are not validated inside the CSV; a reassigned `store_id` could misattribute SLA performance. |
+| orders_raw | cluster | Dark-store geographic cluster | Canonical: `Andheri`, `Powai`, `Thane`, `Koramangala`, `Whitefield`, `HSR Layout` | Regional Operations Director | Planted spelling, casing, and whitespace variants (`17` distinct spellings before cleaning vs. `6` after); uncleaned values split `groupby` metrics. |
+| orders_raw | city | Metropolitan city of the cluster | `Mumbai`, `Bengaluru` | City Operations Lead | Text-label drift or casing mismatches could split city totals (`orders_mumbai = 4349`, `orders_bengaluru = 4385`). |
+| orders_raw | category | Primary product category of the order | Canonical: `Dairy & Bread`, `Fruits & Vegetables`, `Snacks & Beverages`, `Personal Care`, `Household` | Category Merchandising Lead | Planted casing and `&` vs. `and` variants (`10` distinct spellings before cleaning vs. `5` after); uncleaned values fragment category diagnostics. |
+| orders_raw | order_ts | Order placement timestamp | Text `YYYY-MM-DD HH:MM:SS` (`2026-10-05` to `2026-11-01`) | Data Engineering Lead | Timezone or string-format shifts would break `order_hour` parsing (`ts[11:13]`) and distort time-band assignments. |
+| orders_raw | items | Count of items in the order | Integer count (`>= 1`) | Dark-Store Picking Lead | Extreme basket sizes or unvalidated zeros/negatives could skew picking-time estimates in regression. |
+| orders_raw | distance_km | Straight-line/routed distance from dark store to customer | Kilometers (`km`) | Last-Mile Operations Manager | Planted unit/entry errors (`42` rows with `distance_km > 10` replaced by `median_valid_distance = 1.8000`); residual decimal errors can still inflate ride-time slopes. |
+| orders_raw | riders_per_open_order | Available riders online per open order at placement | Ratio (`>= 0.2`) | Fleet & Dispatch Lead | Ratio is demand-endogenous and strongly overlaps `evening_peak`, causing multicollinearity if included together in OLS. |
+| orders_raw | delivery_min | Elapsed minutes from order placement to delivery | Minutes (integer/numeric; some blank) | SLA Quality Assurance Lead | Planted defects: `266` blank rows (dropped in step 5) and `23` impossible values (`delivery_min > 90`, replaced by `median_valid_delivery = 9.0000`). |

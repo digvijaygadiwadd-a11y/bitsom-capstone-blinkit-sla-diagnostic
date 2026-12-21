@@ -1,0 +1,7 @@
+cluster,orders,mean_actual_min,mean_predicted_min,mean_residual_min
+Andheri,1463,9.6446,8.7101,0.9345
+Koramangala,1482,9.0607,8.7462,0.3145
+Whitefield,1447,8.8487,8.6592,0.1895
+Powai,1437,8.3104,8.7761,-0.4657
+HSR Layout,1456,8.2754,8.7670,-0.4916
+Thane,1449,8.2602,8.7588,-0.4986
