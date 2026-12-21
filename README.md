@@ -24,6 +24,16 @@ Reproducible Python analysis diagnosing where Blinkit's 10-minute delivery SLA b
 - `agent/` - `agent_spec.md`, `grounding_pack.md`, `baseline_run.md`, `run_1.md`, `verification_log.md`
 - `data/` - generated locally and excluded via `.gitignore`
 
-## AI-Help Note
-An AI coding/writing assistant was used to structure scripts, format Markdown documentation, and verify consistency between `outputs/` and `docs/`. All data generation, cleaning, statistical tests, and OLS regressions run locally from the committed Python scripts.
+## Cleaning Rules and Why
 
+1. Duplicates are dropped because an exact copy would count one order twice.
+2. Defects are counted after de-duplication so each problem is counted once.
+3. Cluster and category text is standardised so one place or product group is not split across spellings.
+4. Impossible values are replaced by the median of valid values, which extreme typing errors cannot distort.
+5. Blank delivery times are dropped because filling them would invent the outcome being measured.
+6. Derived columns apply one definition of hour, band and on-time across all Parts.
+
+The medians (9.0000 minutes and 1.8000 km) were computed on the de-duplicated table before any value was replaced.
+
+## AI-Help Note
+An AI assistant helped review and rewrite code/part_c.py, structure the other scripts, and draft the documents in docs/ and agent/. All numbers come from running the committed scripts.

@@ -1,5 +1,13 @@
-# Run 1 (Grounded Assistant under `agent_spec.md` + `grounding_pack.md`)
+# Guided Run
 
-- **Prompt:** Which cell has the worst 10-minute SLA, is the evening rider drop causing it, and what is the expected INR cost of adding evening riders?
-- **Grounded Response:** `Andheri | Evening` has the lowest on-time rate among cells with at least 150 orders at **8.2627%** (`<= 10` min), trailing `Powai | Evening` (`70.1717%`) by `61.9090` percentage points. Observational correlation alone cannot prove causation from the evening rider drop because `evening_peak` and `riders_per_open_order` strongly overlap (`corr_evening_peak_riders = -0.9607`); in the final OLS model (`R^2 = 0.6790`), `evening_peak` adds **2.5454** minutes. Halving the evening-peak penalty saves **1.2727** minutes per order (`3508.8728` total minutes across `2757` orders). Exact INR rider surge cost: `Not available in grounding_pack.md`. Next step: run a 2-week shift-randomized A/B test in `Andheri` and `Koramangala` while tracking INR cost per order.
-- **Checks Passed:** Grounded metrics, exact cell/driver names, INR-only currency, no external links, explicit refusal for ungrounded INR cost, and A/B test caveat.
+PENDING
+
+## Messages sent
+
+Message 1: PENDING
+
+Message 2: Where is Blinkit's 10-minute promise breaking in Mumbai and Bengaluru, and which three fixes should operations make first?
+
+## Reply (verbatim)
+
+PENDING

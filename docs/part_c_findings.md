@@ -1,29 +1,32 @@
-# Part C Findings — Regression Model, Fix Sizing, and Recommendation
+# Part C Findings: Drivers, Fixes and Limits
 
-## 1. Multicollinearity Check & Model Selection
-- **Overlap detected:** `corr_evening_peak_riders = -0.9607` (`collinear_flag_070 = yes`, exceeding `|r| > 0.70`).
-- **Why the full model's sign looks wrong:** In the full OLS (`full_model_n = 8734`, `full_model_r2 = 0.6792`), `riders_per_open_order` carries a positive coefficient (`full_coef_riders_per_open_order = 0.2662`), falsely implying more riders slow deliveries down. Because `evening_peak` and `riders_per_open_order` move almost identically in opposite directions, regression cannot cleanly separate their effects.
-- **Final OLS model (dropping `riders_per_open_order`):** `final_model_n = 8734`, `final_model_r2 = 0.6790` (losing only `0.0002` R-squared). Every driver is statistically significant (`p_value = 0.0000`):
-  - `intercept = 2.4396` minutes (`std_err = 0.0556`, `t = 43.8522`)
-  - `items = 0.3472` minutes per item (`std_err = 0.0084`, `t = 41.2940`)
-  - `distance_km = 2.0674` minutes per km (`std_err = 0.0209`, `t = 98.9902`)
-  - `fruits_veg = 1.5656` minutes for `Fruits & Vegetables` orders (`std_err = 0.0389`, `t = 40.2297`)
-  - `evening_peak = 2.5454` minutes during `19:00-22:59` (`std_err = 0.0345`, `t = 73.8099`)
+## (a) Three fixes in the order I recommend
 
-## 2. Residual Check by Cluster (`actual - predicted`)
-Global order attributes explain `67.90%` of delivery-time variance, leaving clear cluster-level gaps:
-- **Slower than predicted (localized queue/dark-store bottlenecks):** `Andheri` (`+0.9345` min; actual `9.6446` vs predicted `8.7101`, `1463` orders), `Koramangala` (`+0.3145` min; `1482` orders), and `Whitefield` (`+0.1895` min; `1447` orders).
-- **Faster than predicted (strong operational controls):** `Powai` (`-0.4657` min; `1437` orders), `HSR Layout` (`-0.4916` min; `1456` orders), and `Thane` (`-0.4986` min; actual `8.2602` vs predicted `8.7588`, `1449` orders).
+| Priority | Fix | Minutes saved (4 weeks) | Rank by minutes | Pattern addressed |
+|---|---|---:|---:|---|
+| 1 | `evening_peak_capacity` | 7017.7456 | 2 | Andheri Evening (8.2627%), Koramangala Evening (30.5785%) |
+| 2 | `shorter_radius_0_5km` | 9028.5037 | 1 | All orders; no single bottleneck |
+| 3 | `fruits_veg_picking` | 2960.5123 | 3 | Fruits & Vegetables (62.8239% on time) |
 
-## 3. Candidate Fixes Ranked by Total Minutes Saved
-1. **Fix 3 — Trim average delivery distance by 0.2 km (re-zoning / routing):** `0.4135` min saved per order across `8734` orders = **`3611.4015` total minutes saved**. Highest network-wide ceiling, though micro-fulfillment re-zoning takes longer to roll out.
-2. **Fix 1 — Cut `evening_peak` penalty by 50% (targeted peak rider surge):** `1.2727` min saved per order across `2757` evening orders = **`3508.8728` total minutes saved**. Nearly matches Fix 3 in total impact with **more than 3x the per-order relief** and faster deployment.
-3. **Fix 2 — Cut `Fruits & Vegetables` pick penalty by 50% (pre-staging / dedicated picker):** `0.7828` min saved per order across `1891` produce orders = **`1480.2562` total minutes saved**.
+I put evening capacity ahead of the radius cut, although the radius cut saves more total minutes. Evening capacity saves 2.5454 minutes on each of 2757 evening orders (7017.7456 / 2757), where the two worst cells sit. The radius cut spreads 1.0337 minutes over each of 8734 orders (9028.5037 / 8734).
 
-## 4. Recommended Sequence & A/B Test Plan
-- **Sequence:** Execute **Fix 1 first** (fastest peak SLA relief in `Andheri | Evening` and `Koramangala | Evening`), pair with **Fix 3** for sustained network-wide headroom, and deploy **Fix 2** selectively at high-produce dark stores. Note: all costs and budgets are tracked in **INR**.
-- **A/B Test (Fix 1 — Evening Peak Rider Surge):**
-  - **Unit & Duration:** Randomize `19:00-22:59` shifts over 2 weeks at `Andheri` and `Koramangala` dark stores (treatment = pre-positioned surge riders; control = current baseline staffing).
-  - **Primary Metric:** `on_time_pct` (`delivery_min <= 10`) and `mean_delivery_min` during evening peak.
-  - **Guardrail Metrics:** `on_time_pct_strict` (`delivery_min < 10`), `median_delivery_min`, `blank_delivery_min` share (must not rise above `0.0296`), and rider idle cost per order in **INR**.
-  - **Success Criterion:** One-tailed Welch t-test (`alpha = 0.05`) confirming lower mean delivery time with no guardrail regression.
+None of the three fixes directly targets Whitefield Lunch (51.4986% on time). It needs its own store-level investigation; cause unknown.
+
+## (b) Full model versus final model
+
+`riders_per_open_order` and `evening_peak` have a correlation of -0.9607, above the 0.70 limit. In the full model (R-squared 0.6792) the riders coefficient is +0.2662, which reads as "more riders, slower delivery". That sign is not credible: the two columns carry nearly the same information, so the model cannot separate them. Riders per open order also follows demand rather than being set directly. Dropping it leaves R-squared at 0.6790, and the evening-peak coefficient moves from 2.7852 to 2.5454. Items and distance are not collinear (-0.0158).
+
+Final model (n = 8734, every p-value prints as 0.0000): delivery_min = 2.4396 + 0.3472 x items + 2.0674 x distance_km + 2.5454 x evening_peak + 1.5656 x fruits_veg.
+
+## (c) What the model misses
+
+Only Andheri is above the +0.5 minute flag, with a mean residual of +0.9345: its orders are slower than items, distance, time and category predict. Something specific to Andheri is missing from the model; cause unknown. The model also leaves 0.3210 of the variation unexplained (1 - 0.6790), so the minutes above are estimates, not promises.
+
+## (d) A/B test for the first fix
+
+- **Randomised unit:** each evening shift (19:00 to 22:59) at each Andheri and Koramangala store, over 2 weeks.
+- **Control:** current rider roster. **Treatment:** added rider capacity.
+- **Metric:** on-time rate per shift (`delivery_min <= 10`).
+- **H0:** mean on-time rate with added capacity <= mean without it. **H1:** it is higher. One-tailed, alpha 0.05.
+- **Guardrails:** `on_time_pct_strict`, `median_delivery_min`, blank delivery-time share, rider cost per order in INR.
+- **Caveat:** the regression shows that evening orders are slower, not that adding riders will remove the gap. Correlation is not causation; store congestion or traffic could also explain it.
