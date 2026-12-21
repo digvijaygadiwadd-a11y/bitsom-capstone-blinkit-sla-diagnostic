@@ -26,3 +26,4 @@ Reproducible Python analysis diagnosing where Blinkit's 10-minute delivery SLA b
 
 ## AI-Help Note
 An AI coding/writing assistant was used to structure scripts, format Markdown documentation, and verify consistency between `outputs/` and `docs/`. All data generation, cleaning, statistical tests, and OLS regressions run locally from the committed Python scripts.
+
